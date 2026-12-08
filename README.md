@@ -22,7 +22,7 @@ Prefill speed went from **224 t/s → 1770 t/s (~7.9×)** on a 12B Q4_0 model, w
 | SM issue-rate fields (9) | throttled (05/01/05 pattern) | **all 9 full** |
 | PLM (FEAT_OVR) | locked (`0xffffff8f`) | **open (`0xffffffff`)** |
 | Perplexity | 202.67 (throttled, sane) | 53.05 (sane) |
-| PCIe | Gen1 x16 | Gen1 x16 *(hardware link cap, see Roadmap)* |
+| PCIe | Gen1 x16 | **Gen2 x16 — 6.6 GB/s (2.00×)** via minimal 2-mask apply + multi-round retrain, [docs/GEN2_MINIMAL_MASKS_20261208.md](docs/GEN2_MINIMAL_MASKS_20261208.md) |
 
 Verification: `check.sh` reports `DP=full FFMA=full FMLA16=full FMLA32=full IMLA0..4=full`.
 dmesg shows `CMP90HX: V67 attempt=0 status=0x65 PLM=0xffffffff` and

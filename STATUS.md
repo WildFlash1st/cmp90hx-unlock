@@ -2,7 +2,36 @@
 
 > Started: 2026-07-26 | GPU: CMP 90HX (GA102, PCI ID `10de:220d`) | Kernel: 6.12.95
 
-## Current State — ✅ COMPUTE UNLOCKED, PERSISTENT (2026-08-16)
+## Current State — ✅ COMPUTE + PCIe GEN2 RESOLVED (2026-12-08)
+
+**PCIe Gen2 root cause closed**: the rejoin16 module gate accepted the CLOSED
+mask patterns `0xffffff8f/0xffffffcf` at `0x823800` as "open", so the late Gen2
+config never propagated and every retrain settled at Gen1 (`status=0x1011`).
+With fully open masks (`0xffffffff`) the card advertises `LnkCap=0x00453d02`.
+
+**Minimal Gen2 apply = 2 masks** (`0x823800` + `0x88fe8`, after Wh1stle05),
+~40 s/card after cold boot instead of the 27-cycle table (~9 min/card):
+`tools/minimal-gen2.sh`. Multi-round userspace retrain (5 × RL re-assert)
+trains the link in round 1 whenever the card advertises 5.0 GT/s.
+
+Verified on the Z77-D3H rig (3× CMP 90HX, x1 PCH slots), 2026-12-08:
+all three cards `gen.current=2`, cudabw HtoD/DtoH 0.2→0.4 GB/s (**2.00×**),
+20-min hold test **98.3% Gen2** through ~400 canary GSP resume cycles.
+Full write-up: `docs/GEN2_MINIMAL_MASKS_20261208.md`.
+
+**Fuse frontier opened** (Aubrey3281/90hx-vfi scan tooling): all three cards
+are fuse-limited to **50/84 SM (+34 = +68% compute potential)** — GPC0/1 and
+their TPCs are fuse-disabled, not defective; NVDEC 0/2; GPU2 has 2 defective
+lanes. Burn plan to 82–84 SM exists; blocker is the goldilocks window (no RIR
+on GA102). Next: Pico voltage-glitch injector (RP2 connected to the rig),
+porting the GA100 "slow-dip" auto-hunt methodology. Dumps:
+`research/fuse-scan-20261208/`.
+
+Compute unlock unchanged: rejoin15 stack, pp512 1770 t/s, all 9 fields full.
+
+---
+
+## State as of 2026-08-16 (historical) — COMPUTE UNLOCKED, PERSISTENT
 
 **Primary stack: rejoin15 port on stock NVIDIA Open `610.43.03`** — the V67
 exploit is inlined into the driver init path (patches from pearlfortune/
