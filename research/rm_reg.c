@@ -92,7 +92,15 @@ int main(int argc, char **argv) {
     if (argc < 3) {
         printf("Usage: %s read <offset_hex>\n", argv[0]);
         printf("       %s write <offset_hex> <value_hex> [mask_hex]\n", argv[0]);
+        printf("env RM_GPU_IDX=<n>  target /dev/nvidia<n> (default 0)\n");
         return 1;
+    }
+    // GPU selection: /dev/nvidia<idx> + NV01_DEVICE_0 deviceId (default 0)
+    int gpuIdx = 0;
+    {
+        const char *e = getenv("RM_GPU_IDX");
+        if (e) gpuIdx = atoi(e);
+        if (gpuIdx < 0) gpuIdx = 0;
     }
     int bWrite = (strcmp(argv[1], "write") == 0);
     NvU32 offset = (NvU32)strtoul(argv[2], NULL, 16);
@@ -103,8 +111,10 @@ int main(int argc, char **argv) {
     NvU8 regType = NV2080_CTRL_GPU_REG_OP_TYPE_GLOBAL;
     if (argc > (bWrite ? 5 : 3)) regType = (NvU8)strtoul(argv[bWrite ? 5 : 3], NULL, 16);
 
+    char devpath[32];
+    snprintf(devpath, sizeof devpath, "/dev/nvidia%d", gpuIdx);
     int fd = open("/dev/nvidiactl", O_RDWR);
-    int fd_dev = open("/dev/nvidia0", O_RDWR);
+    int fd_dev = open(devpath, O_RDWR);
     if (fd < 0 || fd_dev < 0) { perror("open nvidia devices"); return 1; }
 
     NvHandle hClient = 0, hDevice = 0, hSubdev = 0;
@@ -116,6 +126,7 @@ int main(int argc, char **argv) {
             NvV32 vaMode;
         } dp;
         memset(&dp, 0, sizeof(dp));
+        dp.deviceId = (NvU32)gpuIdx;
         if (alloc_object(fd, hClient, hClient, NV01_DEVICE_0, &hDevice, &dp, sizeof(dp)) != 0) return 1;
     }
     {
